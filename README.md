@@ -20,6 +20,25 @@ each framework slice:
 
 The TensorFlowLiteCCoreML and TensorFlowLiteCMetal frameworks from the same archive are not included.
 
+## Static library release
+
+The `2.17.0-static.1` release holds a `TensorFlowLiteC.xcframework.zip` with static libraries instead of frameworks. Its
+SwiftPM checksum is `d61a5d9e0736bb40969a79e81ebc0b992573cfffb7908d7ee4edd81e42d69eda`.
+
+- **Why.** Xcode embeds a framework from a SwiftPM binary target even when it is static, and injects a stub binary into
+  it. App Store Connect then validates that framework's `Info.plist`, including `MinimumOSVersion`. A library
+  xcframework has no framework, so nothing is embedded and there is no plist to keep in step with the app.
+- **Libraries.** Each slice's archive holds Google's object file for that architecture byte for byte, plus the
+  archive format's alignment padding.
+- **Headers.** The headers and module map sit under `Headers/TensorFlowLiteC/`. Xcode copies the headers of every
+  library xcframework into one directory, and the umbrella header imports `<TensorFlowLiteC/...>`. The module map is
+  Google's, declared as a plain module instead of a framework module.
+- **Privacy manifest.** The archive has none. The consuming package ships the official `PrivacyInfo.xcprivacy` in a
+  resource bundle.
+
+`scripts/package_static_xcframework.sh <output.zip>` rebuilds the archive. It downloads the official archive, checks its
+SHA-256 and prints the SwiftPM checksum of the ZIP. Consumers pin the checksum of the published asset.
+
 ## License
 
 TensorFlow is licensed under the Apache License 2.0. `LICENSE` is TensorFlow's `LICENSE` at `v2.17.0`.
